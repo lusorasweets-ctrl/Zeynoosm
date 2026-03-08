@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zeynəb üçün 8 Mart 💕</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Dancing+Script:wght@700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0010;overflow:hidden;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace}
+#qr-screen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0010}
+#heart-canvas{cursor:pointer;filter:drop-shadow(0 0 20px #ff1493) drop-shadow(0 0 50px #ff69b4);animation:hb 1.6s ease-in-out infinite}
+@keyframes hb{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#hint{margin-top:22px;color:#ff69b4;font-size:12px;letter-spacing:4px;animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.5}50%{opacity:1}}
+#matrix-screen{display:none;position:fixed;inset:0;z-index:50}
+#matrix-canvas{width:100%;height:100%}
+#cd-overlay{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;background:rgba(10,0,16,.5)}
+#cd-num{font-family:'Orbitron',monospace;font-size:clamp(100px,22vw,220px);font-weight:900;color:#ff1493;text-shadow:0 0 40px #ff1493,0 0 90px #ff69b4,0 0 140px #ff1493;animation:cpop .75s ease-out forwards}
+@keyframes cpop{0%{transform:scale(2.4);opacity:0}50%{transform:scale(.9);opacity:1}100%{transform:scale(1);opacity:1}}
+#cel-screen{display:none;position:fixed;inset:0;z-index:70;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a0025 0%,#0a0010 70%);overflow:hidden}
+#cel-canvas{position:absolute;inset:0;pointer-events:none}
+.cel{position:relative;z-index:10;text-align:center;padding:20px;animation:fup 1s ease forwards}
+@keyframes fup{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+.d8{font-family:'Dancing Script',cursive;font-size:clamp(70px,16vw,150px);color:#ff1493;line-height:1;animation:glow 2s ease-in-out infinite alternate}
+@keyframes glow{from{text-shadow:0 0 20px #ff1493,0 0 40px #ff69b4}to{text-shadow:0 0 60px #ff1493,0 0 110px #ff69b4,0 0 160px #ff1493}}
+.sub{font-size:clamp(10px,2.2vw,19px);color:#ffb6d9;letter-spacing:3px;margin-top:8px}
+.nm{font-family:'Dancing Script',cursive;font-size:clamp(44px,11vw,90px);color:#fff;text-shadow:0 0 25px #ff69b4;margin-top:10px;animation:sh 3s ease-in-out infinite}
+@keyframes sh{0%,100%{color:#fff}50%{color:#ffb6d9;text-shadow:0 0 50px #ff1493}}
+.msg{font-family:'Dancing Script',cursive;font-size:clamp(17px,3.5vw,29px);color:#ffb6d9;margin-top:18px;line-height:1.6;max-width:580px;opacity:0;animation:fup 1s ease 1.5s forwards}
+.hr2{font-size:clamp(22px,5vw,36px);margin-top:18px;opacity:0;animation:fup 1s ease 2s forwards}
+</style>
+</head>
+<body>
+
+<div id="qr-screen">
+  <canvas id="heart-canvas" width="340" height="330"></canvas>
+  <div id="hint">❤ KLIK ET VƏ YA SCAN ET ❤</div>
+</div>
+
+<div id="matrix-screen"><canvas id="matrix-canvas"></canvas></div>
+
+<div id="cd-overlay" style="display:none"><div id="cd-num"></div></div>
+
+<div id="cel-screen">
+  <canvas id="cel-canvas"></canvas>
+  <div class="cel">
+    <div class="d8">8 Mart</div>
+    <div class="sub">BEYNƏLXALQ QADINLAR GÜNÜN MÜBARƏK</div>
+    <div class="nm">Zeynəb ❤</div>
+    <div class="msg">Sən dünyanın ən gözəl çiçəyisən,<br>bu gün və hər gün sevilmək üçün doğulmusan 🌹</div>
+    <div class="hr2">💕 🌸 💖 🌺 💕</div>
+  </div>
+</div>
+
+<script>
+/* ── GF(256) for Reed-Solomon ── */
+const EXP=new Uint8Array(512),LOG=new Uint8Array(256);
+(()=>{let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d;}for(let i=255;i<512;i++)EXP[i]=EXP[i-255];})();
+const gfMul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+function gfGen(n){let p=[1];for(let i=0;i<n;i++){const q=[1,EXP[i]],r=new Array(p.length+1).fill(0);for(let a=0;a<p.length;a++)for(let b=0;b<q.length;b++)r[a+b]^=gfMul(p[a],q[b]);p=r;}return p;}
+function rsEnc(data,n){const g=gfGen(n),m=[...data,...new Array(n).fill(0)];for(let i=0;i<data.length;i++){const c=m[i];if(c)for(let j=1;j<g.length;j++)m[i+j]^=gfMul(g[j],c);}return m.slice(data.length);}
+
+/* ── QR Matrix Version 1 ECC-L (19 data + 7 EC = 26 codewords, 21×21) ── */
+function makeQR(text){
+  const bytes=[...text.slice(0,17)].map(c=>c.charCodeAt(0));
+  const bits=[];
+  const push=(v,l)=>{for(let i=l-1;i>=0;i--)bits.push((v>>i)&1);};
+  push(4,4);push(bytes.length,8);bytes.forEach(b=>push(b,8));
+  const tot=19*8;
+  for(let i=0;i<4&&bits.length<tot;i++)bits.push(0);
+  while(bits.length%8)bits.push(0);
+  const pad=[0xEC,0x11];let pi=0;
+  while(bits.length<tot){const pb=pad[pi++%2];for(let i=7;i>=0;i--)bits.push((pb>>i)&1);}
+  const cw=[];
+  for(let i=0;i<bits.length;i+=8){let v=0;for(let j=0;j<8;j++)v=(v<<1)|(bits[i+j]||0);cw.push(v);}
+  const ec=rsEnc(cw,7);
+  const full=[...cw,...ec];
+
+  const S=21;
+  const m=Array.from({length:S},()=>new Array(S).fill(-1));
+  const fn=Array.from({length:S},()=>new Array(S).fill(false));
+  const sf=(r,c,v)=>{if(r>=0&&r<S&&c>=0&&c<S){m[r][c]=v;fn[r][c]=true;}};
+
+  // finder
+  const finder=(tr,tc)=>{
+    for(let r=0;r<7;r++)for(let c=0;c<7;c++){
+      sf(tr+r,tc+c,(r===0||r===6||c===0||c===6)?1:(r>=2&&r<=4&&c>=2&&c<=4)?1:0);
+    }
+  };
+  finder(0,0);finder(0,14);finder(14,0);
+  // separators
+  for(let i=0;i<8;i++){sf(7,i,0);sf(i,7,0);sf(7,S-1-i,0);sf(i,S-8,0);sf(S-8,i,0);sf(S-1-i,7,0);}
+  // timing
+  for(let i=8;i<13;i++){sf(6,i,i%2===0?1:0);sf(i,6,i%2===0?1:0);}
+  // dark
+  sf(13,8,1);
+  // format (ECC=L mask=0): 111011111000100
+  const fmt=[1,1,1,0,1,1,1,1,1,0,0,0,1,0,0];
+  [[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[7,8],[8,8],[8,7],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]]
+    .forEach(([r,c],i)=>sf(r,c,fmt[i]));
+  [[8,S-1],[8,S-2],[8,S-3],[8,S-4],[8,S-5],[8,S-6],[8,S-7],[S-7,8],[S-6,8],[S-5,8],[S-4,8],[S-3,8],[S-2,8],[S-1,8],[S-8,8]]
+    .forEach(([r,c],i)=>sf(r,c,fmt[i]));
+
+  // data
+  const allBits=full.flatMap(b=>[7,6,5,4,3,2,1,0].map(i=>(b>>i)&1));
+  let bi=0;
+  for(let col=S-1;col>=0;col-=2){
+    if(col===6)col--;
+    const up=Math.floor((S-1-col)/2)%2===0;
+    for(let rr=0;rr<S;rr++){
+      const r=up?rr:S-1-rr;
+      for(let d=0;d<2;d++){
+        const c=col-d;
+        if(c<0||!fn[r][c])if(c>=0){const bit=allBits[bi++]||0;m[r][c]=((r+c)%2===0)?bit^1:bit;}
+      }
+    }
+  }
+  for(let r=0;r<S;r++)for(let c=0;c<S;c++)if(m[r][c]===-1)m[r][c]=0;
+  return m;
+}
+
+/* ── Draw heart-shaped QR ── */
+const cv=document.getElementById('heart-canvas');
+const ctx=cv.getContext('2d');
+const W=340,H=330,cx=W/2,cy=H/2+8,HS=128;
+
+function heartPath(ctx,x,y,s){
+  ctx.beginPath();
+  for(let t=0,first=true;t<=Math.PI*2+0.05;t+=0.008){
+    const px=x+s*16*Math.pow(Math.sin(t),3)/16;
+    const py=y-s*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16;
+    first?(ctx.moveTo(px,py),first=false):ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+}
+
+// glow bg
+ctx.save();
+heartPath(ctx,cx,cy,HS);
+ctx.fillStyle='rgba(180,0,80,0.15)';ctx.fill();
+ctx.shadowColor='#ff1493';ctx.shadowBlur=28;
+ctx.strokeStyle='#ff1493';ctx.lineWidth=3;ctx.stroke();
+ctx.restore();
+
+// clip + draw QR inside heart
+ctx.save();
+heartPath(ctx,cx,cy,HS);ctx.clip();
+ctx.fillStyle='#0d0018';ctx.fillRect(0,0,W,H);
+
+const qr=makeQR("ZEYNEB 8MART");
+const S=21,margin=22,qSz=Math.min(W,H)-margin*2,mod=qSz/S;
+const ox=(W-qSz)/2,oy=(H-qSz)/2;
+for(let r=0;r<S;r++)for(let c=0;c<S;c++){
+  ctx.shadowBlur=qr[r][c]?4:0;
+  ctx.shadowColor='#ff69b4';
+  ctx.fillStyle=qr[r][c]?'#ff1493':'rgba(25,0,18,0.8)';
+  ctx.fillRect(ox+c*mod+.5,oy+r*mod+.5,mod-1,mod-1);
+}
+ctx.restore();
+
+// top border
+ctx.save();
+ctx.shadowColor='#ff1493';ctx.shadowBlur=35;
+heartPath(ctx,cx,cy,HS);
+ctx.strokeStyle='#ff1493';ctx.lineWidth=4.5;ctx.stroke();
+heartPath(ctx,cx,cy,HS*0.87);
+ctx.strokeStyle='rgba(255,105,180,0.35)';ctx.lineWidth=1.5;ctx.stroke();
+ctx.restore();
+
+cv.addEventListener('click',startMatrix);
+
+/* ── Matrix Rain ── */
+let mCtx,mCv,mInt;
+function startMatrix(){
+  document.getElementById('qr-screen').style.display='none';
+  document.getElementById('matrix-screen').style.display='block';
+  mCv=document.getElementById('matrix-canvas');
+  mCv.width=innerWidth;mCv.height=innerHeight;
+  mCtx=mCv.getContext('2d');
+  const cols=Math.floor(innerWidth/16);
+  const drops=Array(cols).fill(1);
+  const chars='ZEYNƏB♥LOVE8MART♡★XOSBEXT✿AZERBAYCAN'.split('');
+  mInt=setInterval(()=>{
+    mCtx.fillStyle='rgba(10,0,16,0.07)';mCtx.fillRect(0,0,mCv.width,mCv.height);
+    drops.forEach((y,i)=>{
+      const ch=chars[Math.floor(Math.random()*chars.length)],br=Math.random();
+      mCtx.fillStyle=br>.96?'#fff':br>.7?'#ff69b4':'#ff1493';
+      mCtx.font=(br>.96?'bold 15px':'14px')+' monospace';
+      mCtx.fillText(ch,i*16,y*16);
+      if(y*16>mCv.height&&Math.random()>.975)drops[i]=0;
+      drops[i]++;
+    });
+  },38);
+  setTimeout(startCd,3300);
+}
+
+/* ── Countdown ── */
+function startCd(){
+  clearInterval(mInt);
+  const ov=document.getElementById('cd-overlay');
+  ov.style.display='flex';
+  const cols=Math.floor(mCv.width/16),dr=Array(cols).fill(1);
+  const bg=setInterval(()=>{
+    mCtx.fillStyle='rgba(10,0,16,0.2)';mCtx.fillRect(0,0,mCv.width,mCv.height);
+    dr.forEach((y,i)=>{mCtx.fillStyle='#5a0030';mCtx.font='12px monospace';mCtx.fillText('♥',i*16,y*16);if(y*16>mCv.height&&Math.random()>.97)dr[i]=0;dr[i]++;});
+  },65);
+  let n=10;const el=document.getElementById('cd-num');
+  function tick(){
+    el.style.animation='none';void el.offsetHeight;el.style.animation='cpop .75s ease-out forwards';
+    el.textContent=n===0?'🌹':n;
+    if(n<0){clearInterval(bg);ov.style.display='none';document.getElementById('matrix-screen').style.display='none';celebrate();return;}
+    n--;setTimeout(tick,850);
+  }
+  tick();
+}
+
+/* ── Celebration ── */
+function celebrate(){
+  const sc=document.getElementById('cel-screen');sc.style.display='flex';
+  const cc=document.getElementById('cel-canvas');cc.width=innerWidth;cc.height=innerHeight;
+  const c2=cc.getContext('2d');
+  const emojis=['❤️','🌹','💕','🌸','💖','✨','🌺','💗','🎀'];
+  const pts=Array.from({length:90},()=>({x:Math.random()*cc.width,y:-20-Math.random()*400,vx:(Math.random()-.5)*2,vy:1+Math.random()*3,e:emojis[Math.floor(Math.random()*emojis.length)],s:16+Math.random()*22,r:Math.random()*360,rs:(Math.random()-.5)*3,o:.7+Math.random()*.3}));
+  (function anim(){
+    c2.clearRect(0,0,cc.width,cc.height);
+    pts.forEach(p=>{c2.save();c2.globalAlpha=p.o;c2.font=p.s+'px serif';c2.translate(p.x,p.y);c2.rotate(p.r*Math.PI/180);c2.fillText(p.e,0,0);c2.restore();p.x+=p.vx;p.y+=p.vy;p.r+=p.rs;if(p.y>cc.height+30){p.y=-30;p.x=Math.random()*cc.width;}});
+    requestAnimationFrame(anim);
+  })();
+}
+</script>
+</body>
+</html>
